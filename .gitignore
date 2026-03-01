@@ -1,0 +1,53 @@
+# .gitignore for the o2-6431-dsl workspace
+
+# OpenWrt / build artifacts
+/build_dir/
+/tmp/
+/staging_dir/
+/bin/
+/logs/
+/output/
+/dl/
+/downloads/
+/feeds/
+/.config
+/.config.*
+/.config-old
+
+# Package artifacts
+*.tar.gz
+*.img
+*.bin
+
+# SquashFS / extraction artifacts
+/squashfs-root/
+unsquashfs
+squashfs-tools/
+*.image
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+ENV/
+
+# Editors / OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Logs and runtime
+*.log
+
+# Keys and secrets
+*.pem
+*.key
+
+# Ignore node modules if present
+node_modules/

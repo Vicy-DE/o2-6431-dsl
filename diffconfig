@@ -1,0 +1,41 @@
+# OpenWrt diffconfig for O2 Box 6431 (Arcadyan VGV7510KW22)
+#
+# This is a minimal configuration (diffconfig) that targets both
+# BRN and NOR variants of the O2 Box 6431.
+#
+# Usage:
+#   cp diffconfig openwrt/.config
+#   cd openwrt
+#   make defconfig
+#   make -j$(nproc)
+#
+
+# Target: Lantiq xRX200 (VR9)
+CONFIG_TARGET_lantiq=y
+CONFIG_TARGET_lantiq_xrx200=y
+CONFIG_TARGET_MULTI_PROFILE=y
+
+# Device profiles: O2 Box 6431 (both NOR and BRN images)
+CONFIG_TARGET_DEVICE_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-nor=y
+CONFIG_TARGET_DEVICE_PACKAGES_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-nor=""
+CONFIG_TARGET_DEVICE_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-brn=y
+CONFIG_TARGET_DEVICE_PACKAGES_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-brn=""
+
+# LuCI web interface
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-base=y
+CONFIG_PACKAGE_luci-mod-admin-full=y
+CONFIG_PACKAGE_luci-theme-bootstrap=y
+CONFIG_PACKAGE_luci-proto-ppp=y
+
+# DSL/VDSL support — Annex B (Germany/Europe)
+# Change to dsl-vrx200-firmware-xdsl-a for Annex A countries
+# NOTE: The bundled firmware does NOT support vectoring.
+#       For Germany, you must replace it after flashing.
+#       See DSL_FIRMWARE.md for vectoring firmware instructions.
+CONFIG_PACKAGE_dsl-vrx200-firmware-xdsl-b=y
+CONFIG_PACKAGE_ltq-vdsl-vr9-app=y
+CONFIG_PACKAGE_kmod-ltq-vdsl-vr9=y
+CONFIG_PACKAGE_kmod-ltq-vdsl-vr9-mei=y
+CONFIG_PACKAGE_kmod-ltq-ptm-vr9=y
+CONFIG_PACKAGE_kmod-ltq-atm-vr9=y

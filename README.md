@@ -189,11 +189,12 @@ The device-specific packages are auto-selected:
 
 > **Note**: Flash space is limited (16 MiB). Be selective with packages.
 
-> **⚠ Germany / Vectoring**: The bundled DSL firmware (`dsl-vrx200-firmware-xdsl-b`,
-> version 5.7.9.9) does **NOT** support vectoring. Most German VDSL2 lines require
-> vectoring. After flashing, you must replace the firmware with a vectoring-capable
-> version extracted from a Fritz!Box 7490 image. See **[DSL_FIRMWARE.md](DSL_FIRMWARE.md)**
-> for detailed instructions and the newest firmware sources.
+> **⚠ Germany / Vectoring**: The stock `dsl-vrx200-firmware-xdsl-b` (v5.7.9.9) does
+> **NOT** support vectoring, which most German VDSL2 lines require. This project ships
+> the `dsl-vrx200-vectoring-fw` package (v5.9.1.4) which bakes a vectoring-capable
+> firmware into the image at `/lib/firmware/vdsl.bin` — keep that package selected (it
+> is in `diffconfig`) and point the DSL config at that path. See
+> **[DSL_FIRMWARE.md](DSL_FIRMWARE.md)** for firmware sources and extraction.
 
 ### 4. Download Sources
 
@@ -274,10 +275,11 @@ This method requires a USB-to-serial adapter (3.3V) and gives you access to the 
 
 ## DSL Configuration
 
-> **⚠ Vectoring**: The firmware included in the build does NOT support vectoring.
-> For German VDSL lines, you **must** replace the DSL firmware after flashing.
-> See **[DSL_FIRMWARE.md](DSL_FIRMWARE.md)** for the newest vectoring firmware and
-> extraction instructions.
+> **✓ Vectoring**: The images built by this project **bundle** a vectoring-capable
+> DSL firmware (v5.9.1.4 / 5.9.0.D, Annex B) at `/lib/firmware/vdsl.bin` via the
+> `dsl-vrx200-vectoring-fw` package — no post-flash firmware swap needed. Just point
+> the DSL config at it (`option firmware '/lib/firmware/vdsl.bin'`).
+> See **[DSL_FIRMWARE.md](DSL_FIRMWARE.md)** for firmware versions and extraction.
 
 ### VDSL (e.g., O2/1&1 Germany)
 
@@ -289,7 +291,7 @@ config dsl 'dsl'
     option annex 'b'
     option tone 'bv'
     option line_mode 'vdsl'
-    option firmware '/lib/firmware/vr9-B-dsl.bin'
+    option firmware '/lib/firmware/vdsl.bin'
     option ds_snr_offset '60'
 
 config interface 'wan'
@@ -311,7 +313,7 @@ config atm-bridge 'atm'
 
 config dsl 'dsl'
     option annex 'b'
-    option firmware '/lib/firmware/vr9-B-dsl.bin'
+    option firmware '/lib/firmware/vdsl.bin'
 ```
 
 ---

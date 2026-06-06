@@ -49,5 +49,8 @@ Thumbs.db
 *.pem
 *.key
 
+# Local device config backups (contain WiFi/PPPoE credentials — never commit)
+/backups/
+
 # Ignore node modules if present
 node_modules/

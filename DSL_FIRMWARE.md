@@ -193,10 +193,14 @@ Extraction follows the same process as Option 2.
 ## Option 4: Speedport W921V Firmware (Legacy Method)
 
 This was the original method used by OpenWrt's `ltq-vdsl-vr9-vectoring-fw-installer`
-package. It extracts DSL firmware from the Telekom Speedport W921V router firmware.
+package. It extracts DSL firmware from the Telekom Speedport W921V router firmware
+**at runtime, on the device** (it downloads/unpacks the Speedport image on first use).
 
-> **Note**: The `ltq-vdsl-vr9-vectoring-fw-installer` package has been **removed**
-> from OpenWrt 24.10. This method is documented for reference and manual use.
+> **Note**: `ltq-vdsl-vr9-vectoring-fw-installer` is still present in OpenWrt
+> 24.10.5 (v6.8.6) and builds fine. We don't rely on it here: this project bakes
+> the newer 5.9.1.4 firmware straight into the image via the
+> `dsl-vrx200-vectoring-fw` package (`/lib/firmware/vdsl.bin`), so no runtime
+> download is needed. This section is kept for reference / manual use.
 
 ### Source
 
@@ -307,7 +311,7 @@ config dsl 'dsl'
     option annex 'b'
     option tone 'bv'
     option line_mode 'vdsl'
-    option firmware '/lib/firmware/lantiq-vrx200-b.bin'
+    option firmware '/lib/firmware/vdsl.bin'
     option ds_snr_offset '60'
 
 config interface 'wan'
@@ -341,7 +345,7 @@ config atm-bridge 'atm'
 
 config dsl 'dsl'
     option annex 'b'
-    option firmware '/lib/firmware/lantiq-vrx200-b.bin'
+    option firmware '/lib/firmware/vdsl.bin'
 ```
 
 ---

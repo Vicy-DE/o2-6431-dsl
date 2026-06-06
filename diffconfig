@@ -1,41 +1,32 @@
-# OpenWrt diffconfig for O2 Box 6431 (Arcadyan VGV7510KW22)
+# OpenWrt diffconfig for the O2 Box 6431 (Arcadyan VGV7510KW22) — NOR
 #
-# This is a minimal configuration (diffconfig) that targets both
-# BRN and NOR variants of the O2 Box 6431.
+# SLIM image: embeds the firmwares + kernel modules only (wifi rt2800+fw+wpad-SAE,
+# DSL kmods + vdsl.bin vectoring fw, FXS voice kmods kmod-ltq-tapi/vmmc + voice fw,
+# relayd, pppoe — most are device-profile defaults, so the explicit list is tiny).
+# It deliberately does NOT embed LuCI or asterisk.
 #
-# Usage:
-#   cp diffconfig openwrt/.config
-#   cd openwrt
-#   make defconfig
-#   make -j$(nproc)
+# WHY: the 62 MB-RAM box cannot sysupgrade a big (~14 MB) image — sysupgrade holds
+# the image in RAM during its pivot and OOM/watchdog-resets. The slim image is
+# ~8.5 MB (flashes fine) and leaves a ~7 MB overlay. Heavy userspace is added
+# afterwards with opkg (writes incrementally, no RAM spike):
 #
+#   opkg update
+#   opkg install asterisk-chan-lantiq asterisk-res-fax-spandsp asterisk-codec-alaw asterisk-chan-sip
+#   sed -i 's/^noload = chan_sip.so/load = chan_sip.so/' /etc/asterisk/modules.conf
+#   # then drop in config/asterisk/{lantiq,sip,extensions}.conf and enable asterisk
+#
+# (We use chan_sip, not pjsip: pjsip's pjproject libs overflow the overlay.)
+#
+# PREREQUISITE: dsl-vrx200-vectoring-fw is a CUSTOM package — see
+# package/firmware/dsl-vrx200-vectoring-fw/ and drop output/vr9-B-dsl.bin in as
+# files/vdsl.bin before `make defconfig`.
+#
+# Usage: cp diffconfig <openwrt>/.config && cd <openwrt> && make defconfig && make -j$(nproc)
 
-# Target: Lantiq xRX200 (VR9)
 CONFIG_TARGET_lantiq=y
 CONFIG_TARGET_lantiq_xrx200=y
 CONFIG_TARGET_MULTI_PROFILE=y
-
-# Device profiles: O2 Box 6431 (both NOR and BRN images)
-CONFIG_TARGET_DEVICE_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-nor=y
-CONFIG_TARGET_DEVICE_PACKAGES_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-nor=""
 CONFIG_TARGET_DEVICE_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-brn=y
-CONFIG_TARGET_DEVICE_PACKAGES_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-brn=""
-
-# LuCI web interface
-CONFIG_PACKAGE_luci=y
-CONFIG_PACKAGE_luci-base=y
-CONFIG_PACKAGE_luci-mod-admin-full=y
-CONFIG_PACKAGE_luci-theme-bootstrap=y
-CONFIG_PACKAGE_luci-proto-ppp=y
-
-# DSL/VDSL support — Annex B (Germany/Europe)
-# Change to dsl-vrx200-firmware-xdsl-a for Annex A countries
-# NOTE: The bundled firmware does NOT support vectoring.
-#       For Germany, you must replace it after flashing.
-#       See DSL_FIRMWARE.md for vectoring firmware instructions.
-CONFIG_PACKAGE_dsl-vrx200-firmware-xdsl-b=y
-CONFIG_PACKAGE_ltq-vdsl-vr9-app=y
-CONFIG_PACKAGE_kmod-ltq-vdsl-vr9=y
-CONFIG_PACKAGE_kmod-ltq-vdsl-vr9-mei=y
-CONFIG_PACKAGE_kmod-ltq-ptm-vr9=y
-CONFIG_PACKAGE_kmod-ltq-atm-vr9=y
+CONFIG_TARGET_DEVICE_lantiq_xrx200_DEVICE_arcadyan_vgv7510kw22-nor=y
+CONFIG_PACKAGE_dsl-vrx200-vectoring-fw=y
+CONFIG_PACKAGE_relayd=y

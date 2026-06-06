@@ -35,7 +35,8 @@ CONFIG_PACKAGE_kmod-ltq-vdsl-vr9=y
 CONFIG_PACKAGE_kmod-ltq-vdsl-vr9-mei=y
 CONFIG_PACKAGE_kmod-ltq-ptm-vr9=y
 CONFIG_PACKAGE_kmod-ltq-atm-vr9=y
-CONFIG_PACKAGE_ltq-vdsl-vr9-vectoring-fw-installer=y
+# Vectoring firmware, baked in at /lib/firmware/vdsl.bin (see note below):
+CONFIG_PACKAGE_dsl-vrx200-vectoring-fw=y
 EOF
 make defconfig
 
@@ -48,6 +49,13 @@ make -j$(nproc)
 # 7. Find your firmware
 ls -la bin/targets/lantiq/xrx200/*vgv7510kw22*
 ```
+
+> **Note**: `dsl-vrx200-vectoring-fw` is a **custom package** (not in stock OpenWrt).
+> Before `make defconfig`, add it to the tree:
+> `cp -r /path/to/this/repo/package/firmware/dsl-vrx200-vectoring-fw package/firmware/`
+> and drop the firmware in: `cp /path/to/this/repo/output/vr9-B-dsl.bin
+> package/firmware/dsl-vrx200-vectoring-fw/files/vdsl.bin`. Or just use the provided
+> `diffconfig` (`cp diffconfig .config && make defconfig`). See `CLAUDE.md`.
 
 ## Output Files
 

@@ -1,0 +1,14 @@
+#!/bin/sh
+# /usr/bin/telled-monitor
+# Light the phone LED (green:telefon) whenever asterisk has an active channel
+# (phone/fax ringing or connected). Runs as root via the /etc/init.d/telled
+# procd service, because asterisk runs as the non-root "asterisk" user and cannot
+# write /sys/class/leds itself. Self-correcting: re-asserts the LED every poll.
+LED=/sys/class/leds/green:telefon/brightness
+echo none > /sys/class/leds/green:telefon/trigger 2>/dev/null
+while :; do
+  n=$(asterisk -rx "core show channels" 2>/dev/null | grep "active channel" | grep -oE "^[0-9]+")
+  [ -z "$n" ] && n=0
+  if [ "$n" -gt 0 ]; then echo 1 > "$LED" 2>/dev/null; else echo 0 > "$LED" 2>/dev/null; fi
+  sleep 2
+done

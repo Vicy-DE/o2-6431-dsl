@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# /etc/init.d/telled — supervises the phone-LED-on-active-call monitor.
+# Install:
+#   cp telled-monitor /usr/bin/telled-monitor && chmod +x /usr/bin/telled-monitor
+#   cp telled.init   /etc/init.d/telled      && chmod +x /etc/init.d/telled
+#   /etc/init.d/telled enable && /etc/init.d/telled start
+START=99
+USE_PROCD=1
+start_service() {
+  procd_open_instance
+  procd_set_param command /usr/bin/telled-monitor
+  procd_set_param respawn
+  procd_close_instance
+}

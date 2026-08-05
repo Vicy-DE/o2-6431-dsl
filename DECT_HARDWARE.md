@@ -1,9 +1,14 @@
 # DECT + DSL hardware for an OpenWrt phone setup (DE market)
 
 > Goal: keep DSL + analog/VoIP phones + DECT cordless **with OpenWrt**.
-> Researched 2026-06; prices are current DE used-market listings (eBay.de /
-> kleinanzeigen.de). "5G" below = **5 GHz WiFi band** (these are DSL routers, none
-> have 5G *cellular*).
+> "5G" below = **5 GHz WiFi band** (these are DSL routers, none have 5G *cellular*).
+>
+> **Price caveat — read before quoting any number below.** These are *asking* prices
+> spot-checked on **2026-08-05** on kleinanzeigen.de/eBay.de (private sellers, defective
+> units and bundles excluded), **not sold prices**, and they drift by tens of percent
+> within weeks. Treat them as rough bands; for realised prices use the eBay
+> **"verkauft/sold"** links below. Hardware/OpenWrt-support columns re-verified
+> 2026-08-05 against the OpenWrt 24.10.5 tree, ToH and forum.
 
 ## The hard truth about DECT on OpenWrt
 
@@ -20,11 +25,11 @@ OpenWrt** — only its DSL/WiFi will. Plan DECT as a separate SIP-DECT appliance
 
 | Router | DSL on OpenWrt | WiFi on OpenWrt | 5 GHz | DECT on OpenWrt | Used price (DE, ~now) | OpenWrt status |
 |---|---|---|---|---|---|---|
-| **FRITZ!Box 7490** | ✅ VDSL2 vectoring (rock solid — VR9) | ✅ 802.11ac | ✅ | ❌ HW unsupported | **€20–50** (typ €30) | **Fully supported** (lantiq/xrx200) |
-| FRITZ!Box 7530 | ⚠️ VDSL2 35b — works but VRX518-finicky | ✅ 802.11ac | ✅ | ❌ | €49–67 (typ €55) | Supported (ipq40xx) |
-| FRITZ!Box 7430 | ✅ VDSL2 vectoring | ⚠️ 802.11n **2.4 GHz only** | ❌ | ❌ | €15–30 (typ €20) | Supported (lantiq/xrx200) |
-| FRITZ!Box 7520 | ⚠️ VDSL2 35b (VRX518) | ✅ 802.11ac | ✅ | — *no DECT/FXS HW* | €25–40 | Supported (ipq40xx) |
-| FRITZ!Box 7590 | ❌ **DSL broken on OpenWrt** (VRX518 hack) | ✅ 802.11ac | ✅ | ❌ | €70–120 | DSL unusable — avoid for DSL |
+| **FRITZ!Box 7490** | ✅ VDSL2 vectoring (rock solid — VR9/VRX288) | ✅ 802.11ac | ✅ | ❌ HW present, no driver | **€20–50** (median €30, n=25) | **Fully supported** (lantiq/xrx200) |
+| FRITZ!Box 7530 | ✅ VDSL2 35b (VRX518) — **works since 24.10**; broken on 22.03 and earlier | ✅ 802.11ac (ath10k) | ✅ | ❌ | €45–65 (median €50, n=21) | Supported (ipq40xx). **7530 AX is a different Broadcom device and is NOT supported** |
+| FRITZ!Box 7430 | ✅ VDSL2 vectoring (VR9) | ✅ 802.11n (ath9k) | ❌ **no 5 GHz radio in the hardware** | ❌ | €15–30 (median €20, n=23) | Supported (lantiq/xrx200) |
+| FRITZ!Box 7520 | ⚠️ ✅ on the normal 7520 · ❌ on the **"Typ B"** variant (Realtek RTL8275 — OpenWrt has no Realtek xDSL support at all) | ✅ 802.11ac | ✅ | ❌ HW present (DECT base + 1 FON), no driver | €25–55 (median €40, n=25) | Supported (ipq40xx) — same HW as 7530. **Check for "Typ B" before buying** |
+| FRITZ!Box 7590 | ❌ **DSL broken on OpenWrt** (VRX518 needs an AVM PCIe driver hack) | ✅ 802.11ac | ✅ | ❌ | €50–100 | DSL unusable — avoid for DSL |
 
 Legend: ✅ works · ⚠️ works with caveats · ❌ not usable on OpenWrt.
 
@@ -57,8 +62,16 @@ a router for DSL.
 1. **Best (mostly-OpenWrt):** OpenWrt box does DSL + routing + **asterisk** PBX
    (your O2 6431 already has DSL+vectoring+FXS, or flash the 7490 to OpenWrt), and
    add a **Gigaset N510 IP PRO (~€30–50 used)** as the DECT base → registers to
-   asterisk; your 4 existing handsets pair (Gigaset natively, FRITZ!Fon in GAP).
+   asterisk as an ordinary SIP endpoint (Gigaset lists Asterisk as a supported PBX;
+   up to 6 handsets, 6 SIP accounts, 4 parallel external calls).
    *Added cost ≈ €30–50; DSL + WiFi + DECT all usable.*
+   > **Handset support is per MODEL, not per brand.** Some Gigaset handsets pair
+   > natively with full features, others are rated only "GAP"/"Basic" on this very
+   > base — and the two "Gigaset" handsets on your 7490 have **never actually been
+   > identified** (the 7490 reports no vendor/model for them, which only says they are
+   > non-AVM handsets speaking GAP). Check each handset's exact model against Gigaset's
+   > compatibility list before assuming it will keep full functionality; AVM FRITZ!Fon
+   > handsets will register in **GAP** mode (basic calling; AVM-specific extras are lost).
 2. **Zero-cost:** keep the **7490 on stock firmware** purely as DECT base + ATA
    behind the OpenWrt router. Full FRITZ!Fon DECT features; no purchase; two boxes.
 3. **Avoid:** buying a **7590** for an OpenWrt DSL build (DSL doesn't work), and

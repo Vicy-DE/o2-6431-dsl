@@ -8,28 +8,29 @@
 | **Internal Model** | Arcadyan VGV7510KW22 |
 | **Architecture** | MIPS (big-endian) |
 | **SoC** | Lantiq XWAY VRX288 (xRX200) v1.1 / v1.2 |
-| **CPU** | MIPS 34Kc @ 500 MHz (dual core) |
+| **CPU** | MIPS 34Kc @ 500 MHz — **one core** (MIPS MT ASE, 2 VPEs; boots `nosmp maxvpes=1`, Linux sees 1 CPU). VPE1 + 2 MB RAM are reserved for the VMMC voice firmware that drives the FXS port. Device DBs listing "2 × 500 MHz" are counting VPEs, not cores. |
 | **Flash** | 16 MiB NOR (MXIC MX29GL128EL) |
-| **RAM** | 64 MiB DDR2 |
+| **RAM** | 64 MiB DDR2 installed · kernel ceiling `mem=62M` · `MemTotal` ≈ 50.6 MiB · no swap |
 | **WiFi** | Ralink/MediaTek RT3062F (802.11b/g/n 2T2R 300 Mbps) |
 | **DSL** | Lantiq VRX208 (VDSL2/ADSL2+) |
 | **Ethernet** | 4x LAN (Fast Ethernet via SoC), 1x WAN (via IC+ IP101A) |
 | **USB** | 1x USB 2.0 |
-| **Phone** | 3x FXS (TAE ports, Lantiq SLIC120) |
+| **Phone** | **2x FXS channels max, 1 usable line** — one Lantiq XWAY SLIC120 (PEF 42068), a *dual-channel* SLIC, on TAE sockets. o2's manual: "1 analoge Nebenstelle", second socket "Leitung 2: ohne Funktion". (The OpenWrt wiki's "3x FXS" is wrong.) |
 | **OpenWrt Target** | `lantiq` |
 | **OpenWrt Subtarget** | `xrx200` |
 | **OpenWrt Profile (BRN)** | `arcadyan_vgv7510kw22-brn` |
 | **OpenWrt Profile (NOR)** | `arcadyan_vgv7510kw22-nor` |
 | **Supported since** | OpenWrt 18.06.0 |
-| **Latest stable release** | v24.10.5 (recommended) |
-| **Latest dev release** | v25.12.0-rc5 |
+| **Latest stable release** (checked 2026-08-05) | **v25.12.5** (25.12 became stable 2026-03-05) |
+| **Old-stable branch** | **v24.10.8** — security fixes only, **EOL ~2026-09-05**. This repo and the live box are pinned to **24.10.5**; plan the move to 25.12.x. |
+| **Development builds** | master SNAPSHOT only (25.12.0-rc5 is obsolete — that series went stable) |
 
 ## Two Image Types
 
 This device has **two flash variants** in OpenWrt:
 
 - **BRN image** (`arcadyan_vgv7510kw22-brn`): Used for the _initial flash_ from the stock firmware via the brnboot recovery web interface. Limited to 7 MiB image size (uses only part of the 16 MiB flash).
-- **NOR image** (`arcadyan_vgv7510kw22-nor`): Used once U-Boot is installed. Utilizes the full 16 MiB NOR flash (15232 KiB usable). Supports `sysupgrade`.
+- **NOR image** (`arcadyan_vgv7510kw22-nor`): Used once U-Boot is installed. It occupies the `firmware` mtd partition spanning `0x080000`–`0xFE0000` of the 16 MiB flash — `0xF60000` = **15744 KiB = 16,121,856 B**. OpenWrt caps the *image* 512 KiB below that (`IMAGE_SIZE := 15232k` = 15,597,568 B in `target/linux/lantiq/image/vr9.mk`); `check-size` deletes anything larger. Supports `sysupgrade`.
 
 **For a first-time installation, build the BRN image.** Once you have U-Boot + OpenWrt running, you can upgrade to the NOR image (or build the NOR image for sysupgrade use).
 
@@ -324,7 +325,7 @@ config dsl 'dsl'
 |---|---|---|
 | `0x000000` | 384 KiB | U-Boot |
 | `0x060000` | 128 KiB | U-Boot environment |
-| `0x080000` | 15232 KiB | Firmware (kernel + rootfs) |
+| `0x080000` | 15744 KiB | Firmware (kernel + rootfs) — sysupgrade images capped at 15232 KiB by `IMAGE_SIZE` |
 | `0xFE0000` | 128 KiB | Board config (MAC, WiFi calibration) |
 
 ---

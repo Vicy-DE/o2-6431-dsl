@@ -64,11 +64,22 @@ wsl bash -lc 'cd ~/openwrt && make defconfig && make -j"$(nproc)"'
 
 ### ⚠ WSL gotcha: sanitize PATH or the build fails at the very end
 
-WSL appends the Windows `PATH`, which contains a *relative* fragment
-(`Files/Git/mingw64/bin`, from `C:\Program Files\Git\…`). GNU `find -execdir`
-(used in the final rootfs timestamp step of `package/install`) **refuses to run**
-with a relative entry in `PATH`, so the build dies right before producing images,
-with a misleading `package/install Error 1`. Always build with a clean PATH:
+The mechanism is subtler than "Windows PATH has a relative entry" — the imported
+PATH is entirely *absolute*, but ~29 of its entries **contain spaces** (e.g.
+`/mnt/c/Program Files/Git/mingw64/bin`). **OpenWrt then breaks them itself**:
+`include/toplevel.mk` + `rules.mk` "sanitize" `PATH` by swapping `:` for spaces,
+filtering through make's `$(filter-out …)` (which word-splits on all whitespace)
+and rejoining with `:` — so each space becomes a new separator and ~51 *relative*
+entries appear, the first being `Files/Git/mingw64/bin`. GNU `find -execdir` (used
+in the final rootfs timestamp step of `package/install`, `include/rootfs.mk`)
+**refuses to run** with a relative entry in `PATH`, so the build dies right before
+producing images with a misleading `package/install Error 1`.
+
+> Don't bother hunting the bad entry with `echo $PATH | tr : '\n' | grep -v '^/'` —
+> it finds nothing: the *login* PATH is clean, make manufactures the relative
+> entries at build time.
+
+Always build with a clean, **space-free** PATH:
 
 ```bash
 wsl bash -lc 'export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; \
@@ -88,9 +99,14 @@ Built images land in `~/openwrt/bin/targets/lantiq/xrx200/` and are copied to
 
 - `openwrt-lantiq-xrx200-arcadyan_vgv7510kw22-nor-squashfs-sysupgrade.bin`
 
-Fits easily: the NOR `firmware` partition is `0xF60000` = 15,728,640 B (~15 MiB);
-the image is ~8.8 MiB. ("Make it fit" was only ever a constraint for the 7 MiB
-**BRN** image, which this NOR device does not use.)
+Fits easily: the NOR `firmware` partition is `0xF60000` = **16,121,856 B**
+(15,744 KiB = 15.375 MiB) — confirmed by `mtd3: 00f60000 … "firmware"` in
+`/proc/mtd` and `reg = <0x80000 0xf60000>` in the device's DTS. Note OpenWrt caps
+the *image* below that: `IMAGE_SIZE := 15232k` (15,597,568 B) in
+`target/linux/lantiq/image/vr9.mk`, and `check-size` deletes anything larger. The
+deployed slim image is 8,651,897 B. ("Make it fit" was only ever a constraint for
+the 7 MiB **BRN** image — `IMAGE_SIZE := 7168k` = 7,340,032 B — which this NOR
+device does not use.)
 
 ## DSL vectoring firmware (the "permanent" part)
 
@@ -113,14 +129,31 @@ The raw binary is also in `output/vr9-B-dsl.bin`, and standalone `.ipk`s are in
 
 ## Telephony / fax (the "Faxinator" analog FXS port)
 
-The 6431 has 3 Lantiq FXS ports. The fax machine plugs into **FON1 = `LANTIQ/1`**.
+The 6431 has **2** Lantiq FXS channels (not 3): one XWAY SLIC120 (PEF 42068), a
+dual-channel SLIC, and `chan_lantiq` is built with `TAPI_AUDIO_PORT_NUM_MAX 2`.
+Only **one line is functional** — o2's manual lists "1 analoge Nebenstelle" and
+marks the second socket "Leitung 2: ohne Funktion". The fax plugs into the **F
+jack of Leitung 1** = **`LANTIQ/1`**. (The nine `/dev/vmmc10`–`18` nodes are 1
+control node + 8 generic driver slots, a compile-time constant — they are *not* a
+port count; that is what misled the old docs and the OpenWrt wiki into "3x FXS".)
+Do **not** set `channels` > 2 in `lantiq.conf`: it is `atoi()`-parsed and unclamped,
+so a bigger value overruns the fixed `ch_fd[2]`/`ch_led[2]` arrays.
 asterisk bridges it to the FRITZ!Box 7490 over SIP with a **T.38** fax gateway.
 
-> **Flash-RAM limit:** a full image with asterisk baked in is ~14 MB and will NOT
-> sysupgrade on this 62 MB-RAM box (sysupgrade holds the image in RAM during its
-> pivot → OOM/watchdog reset). So we flash a **slim ~8.5 MB image** (firmwares +
-> kmods only, no LuCI/asterisk → see `diffconfig`) and add asterisk with **opkg**
-> afterwards (writes incrementally, no RAM spike):
+> **Flash size limit:** a full image with asterisk baked in is 14,419,065 B and
+> would not sysupgrade on this box — 3/3 attempts rebooted onto the old image even
+> though the image was valid (`sysupgrade -T` passed, sha256 verified on the box,
+> fits the partition). Treat the cause as **unconfirmed memory pressure, not a
+> proven OOM**: `MemTotal` is 51,856 kB (~50.6 MiB — the `mem=62M` cmdline value is
+> only nominal) with no swap, and `/tmp` is a 25.3 MiB tmpfs, so the staged image is
+> RAM-resident (27% of RAM) until `mtd` streams it out; memory is the only factor
+> that scales with image size (~9 MB images flashed first try). But note sysupgrade
+> does *not* duplicate the image at the pivot (`supivot()` `mount -o move`s the same
+> `/tmp`), and the "Watchdog has previously reset the system" log line is a latched
+> xRX200 RCU bit that is never cleared — it is *not* per-boot evidence. So we flash a
+> **slim 8,651,897 B image** (firmwares + kmods only, no LuCI/asterisk → see
+> `diffconfig`) and add asterisk with **opkg** afterwards (writes incrementally into
+> the overlay, no large RAM-resident file):
 >
 > ```
 > opkg update

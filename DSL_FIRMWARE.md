@@ -27,6 +27,14 @@ opkg install /tmp/dsl-vrx200-vectoring-fw_5.9.1.4-1_mips_24kc.ipk
 | `dsl-vrx200-vectoring-fw_5.9.1.4-r1_all.ipk` | OpenWrt build system produced opkg package |
 | `vr9-B-dsl.bin` | Raw firmware binary (908,916 bytes, SHA1: `44bea59174182a6b257f71dd81434fa366ae95b0`) |
 
+> **⚠ Hash/size caveat.** The reference figures published for release
+> `5.9.1.4.0.7-5.9.0.D.0.2` (and hard-coded in `extract_dsl_fw.py`'s `KNOWN_HASHES`)
+> are **908,888 bytes / SHA1 `ab8aeaf0894643356fa66a87304f388f43ee31e3`** — which do
+> **not** match the file this project ships (908,916 B / `44bea591…`, 28 bytes larger).
+> The *version is still correct*: `strings vr9-B-dsl.bin` yields exactly
+> `F!V2@(#)5.9.1.4.0.7` and `F!V2@(#)5.9.0.D.0.2`. It is the same firmware release in a
+> slightly different container/extraction, so `KNOWN_HASHES` will not validate it.
+
 ---
 
 ## Firmware Options at a Glance
@@ -36,7 +44,7 @@ opkg install /tmp/dsl-vrx200-vectoring-fw_5.9.1.4-1_mips_24kc.ipk
 | **1. OpenWrt bundled** | 5.7.9.9 / 5.7.4.4 | ❌ No | Included in build (`dsl-vrx200-firmware-xdsl-b`) |
 | **2. Fritz!Box 7490 extraction** | 5.9.1.4 / 5.9.0.D | ✅ Yes | Extract from FRITZ.Box_7490-07.62.image |
 | **3. Fritz!Box 7412 extraction** | ~5.7.x–5.8.x | ✅ Yes | Extract from FRITZ.Box_7412-06.88.image |
-| **4. Speedport W921V extraction** | 5.6.8.6 / 5.6.7.A | ❌ No | Extract from Speedport W921V 1.48.000 firmware |
+| **4. Speedport W921V extraction** | 5.6.8.6 / 5.6.7.A | ✅ Yes | Extract from Speedport W921V 1.48.000 firmware |
 
 **Recommended**: Option 2 (Fritz!Box 7490) — newest firmware with vectoring. Already extracted and bundled in the `output/` directory.
 

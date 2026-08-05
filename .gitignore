@@ -52,5 +52,8 @@ Thumbs.db
 # Local device config backups (contain WiFi/PPPoE credentials — never commit)
 /backups/
 
+# Session transcripts — contain router/SIP/WiFi passwords in plain text
+/.claude-history/
+
 # Ignore node modules if present
 node_modules/

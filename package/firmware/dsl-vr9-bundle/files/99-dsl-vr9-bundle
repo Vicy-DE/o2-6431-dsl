@@ -1,0 +1,20 @@
+#!/bin/sh
+# uci-defaults: point the DSL daemon at the bundled vectoring firmware.
+# Runs once on first boot after installing dsl-vr9-bundle, then deletes itself.
+# German Annex B + vectoring. Adjust tone/annex for other countries.
+
+. /lib/functions.sh
+
+uci -q batch <<'EOF'
+set network.dsl=dsl
+set network.dsl.annex='b'
+set network.dsl.tone='av'
+set network.dsl.firmware='/lib/firmware/vdsl.bin'
+set network.dsl.line_mode='vdsl'
+commit network
+EOF
+
+# The PPPoE WAN itself is site-specific (VLAN 7 for most German ISPs) and is
+# intentionally NOT configured here — see PROJECT_DOCUMENTATION.md section 7.
+
+exit 0

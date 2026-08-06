@@ -5,9 +5,9 @@
 
 ---
 
-## 0. Headline finding — the current fax setup cannot pass media
+## 0. Headline finding — the fax setup could not pass media (now fixed)
 
-Before any of this: the running box has **no RTP engine**.
+The stock-asterisk install had **no RTP engine at all**:
 
 ```
 res_rtp_asterisk.so   -> MISSING
@@ -15,12 +15,18 @@ asterisk -rx "rtp show settings"  -> No such command
 libpj*                -> not installed
 ```
 
-SIP **registration** works (that is pure signalling, which is all that was ever
-verified), but a real call would fail at media setup. The reason it was never
-installed: in stock OpenWrt, `asterisk-res-rtp-asterisk` hard-depends on the
+SIP **registration** worked (pure signalling, which is all that had ever been
+verified), but a real call would have failed at media setup. The reason it was
+never installed: in stock OpenWrt, `asterisk-res-rtp-asterisk` hard-depends on the
 **pjproject** libraries (~2.0 MB) — the very thing that overflowed the overlay.
 
 **faxterix fixes exactly this**, and comes out smaller than the broken setup.
+
+> **DEPLOYED 2026-08-06.** `faxterix` is installed and running on the live box.
+> `res_rtp_asterisk.so … Running`, `rtp show settings` responds (ports 10000–20000),
+> the SIP trunk is `Registered` / peer `OK (8 ms)`, fax reports
+> `SEND RECEIVE T.38 G.711 GATEWAY`, `libcrypto` confirmed absent, and the overlay
+> dropped from **6,424 KiB (88 %) to 4,988 KiB (68 %)**.
 
 ---
 
@@ -157,14 +163,18 @@ Both fit with real headroom. The one-box squeeze — where LuCI and asterisk wer
 
 ## 5. Caveats
 
-* **faxterix is a custom build.** The .ipks keep the name `asterisk`, so a later
-  `opkg upgrade` could pull the official OpenSSL/pjproject build back and break the
-  space budget. Don't run blind upgrades on the fax box; reinstall from
-  `output/faxterix/` instead.
-* **Not yet installed or call-tested.** The build is verified (no OpenSSL, no
-  pjproject, RTP engine links clean), but it has not been flashed to the box and no
-  fax/DECT call has been placed. The RTP gap means **the current setup has never
-  passed a call either** — first real fax test is still outstanding.
+* **Upgrade-safe by name.** The packages are named `faxterix*` and declare
+  `PROVIDES:=asterisk` + `CONFLICTS:=asterisk`, so `opkg upgrade` cannot silently
+  swap in the official OpenSSL/pjproject build. To *deliberately* revert, remove
+  `faxterix` and `opkg install asterisk`.
+* **Deployed, but not yet call-tested.** Installed and verified running on the box
+  (modules loaded, trunk registered, T.38 advertised). **No fax has actually been
+  sent or received yet** — end-to-end T.38 also depends on the far side. Note the
+  previous setup could never have passed a call at all (no RTP engine), so this is
+  the first configuration capable of being tested.
+* **`libasteriskssl.so` is still linked.** That is asterisk's own thin shim, not
+  OpenSSL; with `HAVE_OPENSSL` undefined it contains no crypto. `libcrypto`/`libssl`
+  are genuinely absent from the box.
 * **The N510 is not purchased.** Handset compatibility is per model (see
   `DECT_HARDWARE.md`); the two "Gigaset" handsets on the 7490 have never been
   identified.

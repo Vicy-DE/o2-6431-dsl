@@ -1,11 +1,58 @@
 # faxterix — rebuild recipe
 
-`faxterix` is not a separate source package: it is the **stock OpenWrt `asterisk`
-package built with two upstream couplings cut**, so the resulting `.ipk`s drop
-OpenSSL (~3.6 MB) and pjproject (~2.0 MB) while *gaining* a working RTP engine.
+`faxterix` is the stock OpenWrt `asterisk` package **renamed and built with two
+upstream couplings cut**, so the resulting `.ipk`s drop OpenSSL (~3.6 MB) and
+pjproject (~2.0 MB) while *gaining* a working RTP engine.
 
-Apply these three edits to `feeds/telephony/net/asterisk/Makefile` in an
-OpenWrt 24.10.5 tree, then build.
+It is a **separate package name** (`faxterix`, `faxterix-chan-sip`, …) so that
+`opkg upgrade` can never silently replace it with the official OpenSSL/pjproject
+build. It declares `PROVIDES:=asterisk` + `CONFLICTS:=asterisk`, and installs the
+**same runtime layout** (`/usr/sbin/asterisk`, `/etc/asterisk/*`,
+`/etc/init.d/asterisk`) — so configs, the init script and `asterisk -rx` all keep
+working unchanged.
+
+## How it is packaged
+
+Copy the feed package into your own tree so the feed stays pristine:
+
+```bash
+cp -a feeds/telephony/net/asterisk            package/faxterix-pkg
+cp -a feeds/telephony/net/asterisk-chan-lantiq package/faxterix-chan-lantiq
+```
+
+In `package/faxterix-pkg/Makefile`:
+
+```diff
+-PKG_NAME:=asterisk
++PKG_NAME:=faxterix
+ PKG_SOURCE:=asterisk-$(PKG_VERSION).tar.gz
++# the tarball still unpacks to asterisk-<ver>
++PKG_BUILD_DIR:=$(BUILD_DIR)/asterisk-$(PKG_VERSION)
+```
+
+and in the base `Package/$(PKG_NAME)` block add:
+
+```
+  PROVIDES:=asterisk
+  CONFLICTS:=asterisk
+```
+
+In `package/faxterix-chan-lantiq/Makefile`:
+
+```diff
+-PKG_NAME:=asterisk-chan-lantiq
++PKG_NAME:=faxterix-chan-lantiq
+-  DEPENDS:=+asterisk +kmod-ltq-vmmc
++  DEPENDS:=+faxterix +kmod-ltq-vmmc
+```
+
+> Renaming `PKG_NAME` renames every sub-package via `$(PKG_NAME)-…`, but the
+> **installed file names are literal** in the Makefile (line ~522
+> `install/sbin,$(1),asterisk`), so the binary stays `/usr/sbin/asterisk`.
+
+## The three size edits
+
+Apply these to `package/faxterix-pkg/Makefile`.
 
 ### 1. Remove the OpenSSL dependency
 
@@ -55,23 +102,23 @@ Remove the pjproject deps from the RTP module:
 ### Build
 
 Select as modules (`=m`) so the image is untouched, and make sure
-`asterisk-pjsip` / `asterisk-res-pjproject` stay **unselected** (otherwise
+`faxterix-pjsip` / `faxterix-res-pjproject` stay **unselected** (otherwise
 `--with-pjproject` comes back):
 
 ```
-CONFIG_PACKAGE_asterisk=m
-CONFIG_PACKAGE_asterisk-chan-lantiq=m
-CONFIG_PACKAGE_asterisk-chan-sip=m
-CONFIG_PACKAGE_asterisk-res-rtp-asterisk=m
-CONFIG_PACKAGE_asterisk-res-fax=m
-CONFIG_PACKAGE_asterisk-res-fax-spandsp=m
-CONFIG_PACKAGE_asterisk-codec-alaw=m
+CONFIG_PACKAGE_faxterix=m
+CONFIG_PACKAGE_faxterix-chan-lantiq=m
+CONFIG_PACKAGE_faxterix-chan-sip=m
+CONFIG_PACKAGE_faxterix-res-rtp-asterisk=m
+CONFIG_PACKAGE_faxterix-res-fax=m
+CONFIG_PACKAGE_faxterix-res-fax-spandsp=m
+CONFIG_PACKAGE_faxterix-codec-alaw=m
 ```
 
 ```bash
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 make defconfig
-make package/feeds/telephony/asterisk/{clean,compile} -j"$(nproc)"
+make package/faxterix-pkg/compile package/faxterix-chan-lantiq/compile -j"$(nproc)"
 ```
 
 ### Verify the result
